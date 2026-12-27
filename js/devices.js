@@ -38,6 +38,18 @@
       rule: 'Xbox guidelines ask for text at least 18 pixels tall per 100 pixels-per-inch on phones. This phone has 405.',
       source: 'https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101',
     },
+    {
+      id: 'rog-ally', name: 'ROG Ally', on: 'an ROG Ally', width: 1920, height: 1080, inches: 7, distanceCm: 30,
+      minText: 14, goodText: 18, textRule: 'line',
+      rule: 'Xbox handheld guidelines ask for text at least 14 pixels tall at 1080p and recommend 18.',
+      source: 'https://learn.microsoft.com/en-us/gaming/gdk/docs/gdk-dev/pc-dev/handheld/handheld-guidelines-and-testcases',
+    },
+    {
+      id: 'switch-oled', name: 'Switch OLED', on: 'a Nintendo Switch OLED', width: 1280, height: 720, inches: 7, distanceCm: 30,
+      minText: 9, goodText: 12, textRule: 'line',
+      rule: 'Nintendo has no public text-size rule; these 720p figures come from Xbox handheld guidelines (min 9px, recommended 12px).',
+      source: 'https://learn.microsoft.com/en-us/gaming/gdk/docs/gdk-dev/pc-dev/handheld/handheld-guidelines-and-testcases',
+    },
   ];
   if (typeof module !== 'undefined') module.exports = HC;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
