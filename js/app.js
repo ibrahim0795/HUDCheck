@@ -263,7 +263,9 @@
   function reportPicture() {
     const { canvas, at } = deviceCanvas(S.device, S.vision), W = 1600, k = W / canvas.width, ph = Math.round(canvas.height * k);
     const rows = HC.checks.map((c) => { const l = S.findings.filter((f) => f.check === c.id); return { c, l, level: !l.length ? 'good' : l.some((f) => f.level === 'problem') ? 'problem' : 'warning' }; });
-    const c = el('canvas', { width: W, height: ph + 210 }), g = c.getContext('2d');
+    const columns = 3, columnWidth = 440, rowHeight = 90;
+    const extraRows = Math.max(0, Math.ceil(rows.length / columns) - 1);
+    const c = el('canvas', { width: W, height: ph + 210 + extraRows * rowHeight }), g = c.getContext('2d');
     const HEAD = 'Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif', BODY = '"Segoe UI", system-ui, sans-serif';
     g.fillStyle = '#fbfcfc'; g.fillRect(0, 0, c.width, c.height);
     g.imageSmoothingQuality = 'high'; g.drawImage(canvas, 0, 0, W, ph);
@@ -281,9 +283,9 @@
     g.fillStyle = '#14242c'; g.font = `600 40px ${HEAD}`; g.fillText($('summary').querySelector('h2').textContent, 40, ph + 66);
     const color = { problem: '#a3231a', warning: '#7a4b00', good: '#17623a' };
     rows.forEach((r, i) => {
-      const x = 40 + i * 440, y = ph + 128;
+      const x = 40 + (i % columns) * columnWidth, y = ph + 128 + Math.floor(i / columns) * rowHeight;
       g.fillStyle = color[r.level]; g.font = `700 30px ${BODY}`; g.fillText({ problem: '\u2715', warning: '!', good: '\u2713' }[r.level], x, y);
-      g.fillStyle = '#14242c'; g.font = `600 27px ${BODY}`; g.fillText(r.c.name, x + 38, y);
+      g.fillStyle = '#14242c'; g.font = `600 27px ${BODY}`; g.fillText(r.c.name, x + 38, y, columnWidth - 38 - 20);
       g.fillStyle = color[r.level]; g.font = `24px ${BODY}`; g.fillText(r.l.length ? plural(r.l.length, 'finding') : 'Good', x + 38, y + 34);
     });
     g.fillStyle = '#4a5d66'; g.font = `600 24px ${HEAD}`; g.textAlign = 'right'; g.fillText('Checked with HUDCheck', W - 40, ph + 66);
