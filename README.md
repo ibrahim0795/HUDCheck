@@ -22,6 +22,16 @@ You make your game on one screen. People play it on a Steam Deck, on a TV across
 
 You can also look through red-blind, green-blind and blue-blind eyes, see the picture at the size it would really appear, measure any letter by hand, and save the report as a picture for your team.
 
+## Checking from the command line
+
+With [Node.js](https://nodejs.org) 22 or newer and a copy of this project, check screenshots without opening the page, for example every time a game is built:
+
+```
+node tools/check.js screenshot.png --device=steam-deck
+```
+
+It lists the findings and exits 1 when a problem is found (add `--strict` to fail on warnings too, `--json` for machine-readable output, and more file names to check several pictures). Devices: `steam-deck`, `tv`, `desktop`, `phone`, `rog-ally`, `switch-oled`. PNG only, and nothing to install.
+
 ## Getting a good result
 
 1. Take the screenshot inside your game, without the desktop around it. PNG is best.
