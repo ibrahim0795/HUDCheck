@@ -5,8 +5,9 @@
  *
  * Prints the findings for each picture. Exits 1 when a problem is found
  * (with --strict, warnings fail too), 2 for a bad command line or a file
- * that cannot be read, and 0 when everything passes. Nothing to install:
- * the checks and the PNG reader are the ones the page and tests already use.
+ * that cannot be checked (the other files are still listed), and 0 when
+ * everything passes. Nothing to install: the checks and the PNG reader are
+ * the ones the page and tests already use.
  */
 'use strict';
 const HC = require('../js/core/color.js');
@@ -17,7 +18,7 @@ const usage = () => [
   'Usage: node tools/check.js <screenshot.png> [more.png ...] [--device=<id>] [--json] [--strict]',
   '',
   'Devices: ' + HC.devices.map((d) => d.id).join(', ') + ' (default: steam-deck)',
-  'Exit code: 1 if a problem is found (--strict: warnings too), 2 for bad usage or an unreadable file.',
+  'Exit code: 1 if a problem is found (--strict: warnings too), 2 for bad usage or a file that cannot be checked.',
 ].join('\n');
 
 function main(argv) {
@@ -39,14 +40,17 @@ function main(argv) {
   if (!files.length) { console.error(usage()); return 2; }
 
   const reports = [];
-  let failed = false;
+  let failed = false, skipped = false;
   for (const file of files) {
     let image;
     try {
       image = readPng(file);
+      // The page refuses these too: finding nothing in them would look like a pass.
+      if (image.width < 320 || image.height < 180) throw new Error(`only ${image.width} x ${image.height}. Use a full screenshot of your game.`);
     } catch (e) {
-      console.error(`Cannot read ${file}: ${e.code === 'ENOENT' ? 'no such file' : e.message}`);
-      return 2;
+      console.error(`Cannot check ${file}: ${e.code === 'ENOENT' ? 'no such file' : e.message}`);
+      skipped = true;
+      continue;
     }
     const { texts, findings } = HC.analyze(image, device);
     reports.push({
@@ -59,6 +63,7 @@ function main(argv) {
     if (findings.some((f) => f.level === 'problem' || (strict && f.level === 'warning'))) failed = true;
   }
 
+  if (!reports.length) return 2;
   if (json) {
     console.log(JSON.stringify(reports, null, 2));
   } else {
@@ -75,7 +80,7 @@ function main(argv) {
     const warnings = reports.flatMap((r) => r.findings).filter((f) => f.level === 'warning').length;
     console.log(`${problems} problem${problems === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}`);
   }
-  return failed ? 1 : 0;
+  return skipped ? 2 : failed ? 1 : 0;
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

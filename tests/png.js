@@ -5,6 +5,7 @@ const fs = require('node:fs');
 
 module.exports = function readPng(file) {
   const b = fs.readFileSync(file);
+  if (b.toString('latin1', 0, 8) !== '\x89PNG\r\n\x1a\n') throw new Error('not a PNG picture. Save the screenshot as PNG.');
   let p = 8, width = 0, height = 0, ch = 0;
   const parts = [];
   while (p < b.length) {
