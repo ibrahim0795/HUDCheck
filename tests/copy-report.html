@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Copy the report</title>
+<!-- Run node tools/serve.js and open http://127.0.0.1:4173/tests/copy-report.html -->
+<p><output>Checking the example screenshot…</output></p>
+<iframe title="HUDCheck" width="1100" height="700"></iframe>
+<script>
+  const frame = document.querySelector('iframe');
+  const result = document.querySelector('output');
+  function expect(ok, message) { if (!ok) throw new Error(message); }
+  frame.onload = async () => {
+    try {
+      const win = frame.contentWindow, doc = frame.contentDocument;
+      const { load, state } = win.HUDCheckPage;
+      const copy = doc.querySelector('#copyReport');
+      expect(copy, 'There should be a Copy as text button');
+      let text;
+      const clipboard = { writeText: async (value) => { text = value; } };
+      Object.defineProperty(win.navigator, 'clipboard', { value: clipboard });
+      await load(win.HUDCheck.drawExample(), 'private.png');
+      doc.querySelector('#devices input[value="tv"]').click();
+      const heading = () => doc.querySelector('#summary h2').textContent;
+      await copy.onclick();
+      const lines = text.split('\n');
+      expect(lines[0] === heading() && lines[0].endsWith('on a TV'), 'Start with the current device and counts');
+      expect(lines.length === state.findings.length + 1 && lines.length > 1, 'Include every finding');
+      state.findings.forEach((f, i) => {
+        const level = f.level === 'problem' ? 'Problem' : 'Warning';
+        expect(lines[i + 1] === `${i + 1}. ${level}: ${f.title}. ${f.detail} ${f.fix}`, 'Match the order and wording on the page');
+      });
+
+      doc.querySelector('.dismiss').click();
+      clipboard.writeText = async () => { throw new Error('Permission denied'); };
+      await copy.onclick();
+      const field = doc.querySelector('#reportText');
+      expect(field.value !== text && field.value.startsWith(heading()), 'Leave out hidden text');
+      expect(doc.activeElement === field && field.selectionStart === 0 && field.selectionEnd === field.value.length, 'Select the report for manual copying');
+      doc.querySelector('#summary button').click();
+      expect(field.hidden, 'Restoring text should clear the old report');
+
+      let deny;
+      clipboard.writeText = () => new Promise((resolve, reject) => { deny = reject; });
+      const pending = copy.onclick();
+      doc.querySelector('.dismiss').click();
+      deny(new Error('Permission denied'));
+      await pending;
+      expect(field.hidden, 'A delayed reply should not bring back the previous report');
+      result.textContent = document.title = 'PASS — copy the report';
+    } catch (error) {
+      result.textContent = document.title = 'FAIL — ' + error.message;
+    }
+  };
+  frame.src = '../index.html';
+</script>
+</html>

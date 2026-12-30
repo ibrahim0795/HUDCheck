@@ -20,7 +20,7 @@ You make your game on one screen. People play it on a Steam Deck, on a TV across
 | Contrast | Text that blends into what is behind it | [Xbox guideline 102](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102), [WCAG 2.1](https://www.w3.org/TR/WCAG21/#contrast-minimum) |
 | Color blindness | Bars, icons and text that only differ by a color some players can't tell apart | [Xbox guideline 103](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/103) |
 
-You can also look through red-blind, green-blind and blue-blind eyes, see the picture at the size it would really appear, measure any letter by hand, and save the report as a picture for your team.
+You can also look through red-blind, green-blind and blue-blind eyes, see the picture at the size it would really appear, and measure any letter by hand. Save the report as a picture for your team or copy the findings as text for a to-do list.
 
 ## Getting a good result
 

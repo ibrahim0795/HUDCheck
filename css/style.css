@@ -26,6 +26,8 @@ p { margin: 0; }
 .brand { font: 600 24px/1 var(--head); color: #fff; text-decoration: none; display: flex; align-items: center; gap: 10px; }
 .private { color: #c8d5da; font-size: 16px; }
 .top-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+#copyStatus { display: block; line-height: 1; color: var(--mark); }
+#reportText { width: 100%; padding: 8px; font: 16px/1.4 var(--body); }
 #file:focus-visible ~ .start .drop { outline: 3px solid var(--go); outline-offset: 4px; }
 
 /* Start page */

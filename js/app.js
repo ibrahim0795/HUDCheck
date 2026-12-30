@@ -44,6 +44,8 @@
     setHand(false);
     $('error').hidden = true;
     $('start').hidden = true; $('work').hidden = false; $('topActions').hidden = false;
+    clearCopy();
+    $('copyReport').disabled = true;
     $('summary').replaceChildren(); $('sections').replaceChildren(); $('marks').replaceChildren();
     window.scrollTo(0, 0);
     drawView();
@@ -60,6 +62,7 @@
     await nextFrame();
     if (job !== S.job) return;
     check();
+    $('copyReport').disabled = false;
     $('busy').hidden = true;
   }
 
@@ -141,6 +144,7 @@
     const texts = S.texts.filter((t) => !S.hidden.has(t));
     const all = HC.runChecks(S.image, texts, S.device);
     S.findings = HC.checks.flatMap((c) => all.filter((f) => f.check === c.id));
+    clearCopy();
     S.selected = -1;
     drawMarks(); drawReport();
   }
@@ -333,6 +337,35 @@
   $('realSize').onclick = () => { $('real').showModal(); drawReal(); };
   $('realClose').onclick = () => $('real').close();
   window.addEventListener('resize', () => { if ($('real').open) drawReal(); });
+
+  /* ---------- report text ---------- */
+  let copyJob = 0;
+  function clearCopy() {
+    copyJob++; // Ignore old permission prompts after a new report or another copy.
+    $('copyStatus').textContent = '';
+    $('reportText').hidden = true;
+    $('reportText').value = '';
+  }
+
+  $('copyReport').onclick = async () => {
+    clearCopy();
+    const job = copyJob;
+    const lines = S.findings.map((f, i) => `${i + 1}. ${WORD[f.level]}: ${f.title}. ${f.detail} ${f.fix}`);
+    const text = [$('summary').querySelector('h2').textContent, ...lines].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      if (job === copyJob) $('copyStatus').textContent = 'Report copied.';
+    } catch {
+      if (job !== copyJob) return;
+      const field = $('reportText');
+      $('copyStatus').textContent = 'Copy the selected text by hand.';
+      field.value = text;
+      field.hidden = false;
+      field.focus();
+      field.setSelectionRange(0, text.length, 'backward');
+      field.scrollTop = 0;
+    }
+  };
 
   /* ---------- report picture ---------- */
   function reportPicture() {

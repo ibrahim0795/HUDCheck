@@ -14,11 +14,13 @@
     <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 11V4h7M21 4h7v7M28 21v7h-7M11 28H4v-7" fill="none" stroke="#ffc845" stroke-width="3"/><path d="M10 16.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3"/></svg>
     HUDCheck
   </a>
-  <p class="private">Your picture stays on this computer. Nothing is uploaded.</p>
+  <p class="private">Your picture stays on this computer. Nothing is uploaded. <span id="copyStatus" role="status"></span></p>
   <div class="top-actions" id="topActions" hidden>
     <button type="button" class="btn quiet" id="saveReport">Save report picture</button>
+    <button type="button" class="btn quiet" id="copyReport">Copy as text</button>
     <label class="btn" for="file">Check another screenshot</label>
   </div>
+  <textarea id="reportText" aria-label="Report text" aria-describedby="copyStatus" rows="5" readonly hidden></textarea>
 </header>
 <p class="error" id="error" role="alert" hidden></p>
 
