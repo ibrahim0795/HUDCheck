@@ -41,7 +41,7 @@
     const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
     Object.assign(S, { image: { width: px.width, height: px.height, data: px.data }, name, texts: [], findings: [], selected: -1 });
     S.hidden.clear(); S.open.clear(); S.cache.clear();
-    setHand(false); $('handResult').textContent = '';
+    setHand(false);
     $('error').hidden = true;
     $('start').hidden = true; $('work').hidden = false; $('topActions').hidden = false;
     $('summary').replaceChildren(); $('sections').replaceChildren(); $('marks').replaceChildren();
@@ -96,6 +96,7 @@
     $('caption').textContent = exact
       ? `Your screenshot is ${S.image.width} x ${S.image.height}, the same size as ${d.on}.`
       : `Your screenshot is ${S.image.width} x ${S.image.height}. On ${d.on} (${d.width} x ${d.height}) it would be shown at ${at.w} x ${at.h}${bars ? ' with black bars' : ''}. If your game moves or resizes its menus on this screen, take a screenshot at ${d.width} x ${d.height} for an exact check.`;
+    if (selection) drawBox(selection);
     if ($('real').open) drawReal();
   }
 
@@ -219,31 +220,85 @@
   }
 
   /* ---------- measure by hand ---------- */
+  // Keep the box in screenshot pixels, independent of the preview size and black bars.
+  let selection = null, from = null;
   function setHand(on) {
     $('hand').setAttribute('aria-pressed', on);
     $('hand').textContent = on ? 'Stop measuring' : 'Measure by hand';
     $('frame').classList.toggle('drawing', on);
-    if (on) { $('handResult').textContent = 'Now drag a box around one letter in the picture.'; $('frame').scrollIntoView({ block: 'nearest' }); }
-    $('handBox').hidden = true;
+    $('handBox').hidden = $('handHelp').hidden = !on;
+    $('handResult').textContent = '';
+    from = selection = null;
+    if (!on) return;
+    const { width, height } = S.image, size = Math.round(Math.min(width, height) / 10);
+    selection = { x: Math.floor((width - size) / 2), y: Math.floor((height - size) / 2), w: size, h: size };
+    drawBox(selection);
+    $('mat').scrollIntoView({ block: 'nearest' });
+    $('handBox').focus({ preventScroll: true });
   }
-  let from = null;
-  const spot = (e) => { const r = $('view').getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) }; };
+
+  function drawBox({ x, y, w, h }) {
+    const d = S.device, { at } = deviceCanvas(d, S.vision), box = $('handBox');
+    Object.assign(box.style, {
+      left: 100 * (at.x + x * at.k) / d.width + '%', top: 100 * (at.y + y * at.k) / d.height + '%',
+      width: 100 * w * at.k / d.width + '%', height: 100 * h * at.k / d.height + '%',
+    });
+    box.setAttribute('aria-label', `Measure ${w} by ${h} pixels at ${x}, ${y}`);
+  }
+
+  const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+  $('handBox').addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || !selection) return;
+    if (e.key === 'Escape') { e.preventDefault(); setHand(false); $('hand').focus(); return; }
+    const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+    const dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    if (from || (!dx && !dy)) return;
+    e.preventDefault();
+    const b = selection, { width, height } = S.image;
+    // Tap for one pixel, hold to cross a large screenshot.
+    const step = e.repeat ? Math.max(1, Math.round(Math.max(width, height) / 120)) : 1;
+    if (e.shiftKey) {
+      b.w = clamp(b.w + dx * step, 3, width - b.x);
+      b.h = clamp(b.h + dy * step, 3, height - b.y);
+    } else {
+      b.x = clamp(b.x + dx * step, 0, width - b.w);
+      b.y = clamp(b.y + dy * step, 0, height - b.h);
+    }
+    drawBox(b);
+  });
+  $('handBox').onclick = () => { if (selection && !from) measure(selection); };
+
+  function spot(e) {
+    const r = $('view').getBoundingClientRect(), d = S.device, { at } = deviceCanvas(d, S.vision);
+    return {
+      x: clamp(((e.clientX - r.left) * d.width / r.width - at.x) / at.k, 0, S.image.width),
+      y: clamp(((e.clientY - r.top) * d.height / r.height - at.y) / at.k, 0, S.image.height),
+    };
+  }
+  function dragBox(e) {
+    const p = spot(e);
+    const x = Math.floor(Math.min(p.x, from.x)), y = Math.floor(Math.min(p.y, from.y));
+    return { x, y, w: Math.ceil(Math.max(p.x, from.x)) - x, h: Math.ceil(Math.max(p.y, from.y)) - y };
+  }
   $('frame').addEventListener('pointerdown', (e) => {
-    if (!$('frame').classList.contains('drawing')) return;
+    if (!selection) return;
     e.preventDefault(); from = spot(e); $('frame').setPointerCapture(e.pointerId);
   });
-  $('frame').addEventListener('pointermove', (e) => {
-    if (!from) return;
-    const p = spot(e), b = $('handBox'); b.hidden = false;
-    Object.assign(b.style, { left: 100 * Math.min(p.x, from.x) + '%', top: 100 * Math.min(p.y, from.y) + '%', width: 100 * Math.abs(p.x - from.x) + '%', height: 100 * Math.abs(p.y - from.y) + '%' });
-  });
+  $('frame').addEventListener('pointermove', (e) => { if (from) drawBox(dragBox(e)); });
+  $('frame').addEventListener('pointercancel', () => { if (from) { from = null; drawBox(selection); } });
   $('frame').addEventListener('pointerup', (e) => {
     if (!from) return;
-    const p = spot(e), a = from, d = S.device, { at } = deviceCanvas(d, S.vision);
+    const box = dragBox(e);
     from = null;
-    const toPic = (q) => ({ x: (q.x * d.width - at.x) / at.k, y: (q.y * d.height - at.y) / at.k });
-    const A = toPic({ x: Math.min(a.x, p.x), y: Math.min(a.y, p.y) }), B = toPic({ x: Math.max(a.x, p.x), y: Math.max(a.y, p.y) });
-    const t = HC.measureBox(S.image, { x: A.x, y: A.y, w: B.x - A.x, h: B.y - A.y });
+    // Keep a usable drag for fine adjustments if no letter is found.
+    if (box.w >= 3 && box.h >= 3) selection = box;
+    drawBox(selection);
+    measure(box);
+  });
+
+  function measure(box) {
+    const d = S.device, { at } = deviceCanvas(d, S.vision);
+    const t = HC.measureBox(S.image, box);
     if (!t) { $('handResult').textContent = 'Nothing to measure there. Leave a little background around the letter.'; return; }
     setHand(false);
     // Text the finder already has in its list is only measured, not listed twice.
@@ -255,7 +310,8 @@
     const ratio = Math.floor(HC.color.contrast(t.fg, t.bg) * 10) / 10;
     $('handResult').textContent = `That letter is ${plural(tall, 'pixel')} tall on ${d.on}, with a contrast of ${ratio} to 1. ${issues.length ? issues.map((f) => f.title).join('. ') + '.' : 'Both are fine.'}`;
     if (hit >= 0) select(hit, true);
-  });
+    else $('hand').focus();
+  }
 
   /* ---------- real size ---------- */
   // How big the device would look from where you sit, drawn on your own screen.

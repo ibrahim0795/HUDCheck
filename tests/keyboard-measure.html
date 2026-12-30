@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Measure by keyboard</title>
+<!-- Run node tools/serve.js and open http://127.0.0.1:4173/tests/keyboard-measure.html -->
+<p><output>Checking the measurement box…</output></p>
+<iframe title="HUDCheck" width="1100" height="700"></iframe>
+<script>
+  const frame = document.querySelector('iframe');
+  const result = document.querySelector('output');
+  function expect(ok, message) { if (!ok) throw new Error(message); }
+  frame.onload = async () => {
+    try {
+      const { load, state } = frame.contentWindow.HUDCheckPage;
+      const doc = frame.contentDocument;
+      const start = doc.getElementById('hand'), box = doc.getElementById('handBox');
+      const rect = () => box.getBoundingClientRect();
+      const key = (key, shiftKey = false) => box.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, cancelable: true }));
+      const canvas = doc.createElement('canvas');
+      canvas.width = 1280; canvas.height = 800;
+      const g = canvas.getContext('2d');
+      g.fillRect(0, 0, 1280, 800);
+      g.fillStyle = 'white';
+      // Just outside the starting box, so the move must affect the measurement.
+      g.fillRect(684, 391, 6, 18);
+      await load(canvas, 'letter.png');
+
+      start.click();
+      expect(!box.hidden && doc.activeElement === box, 'Start on a visible, focused box');
+      const first = rect(), { width, top } = box.style;
+      key('ArrowRight');
+      expect(rect().left > first.left && box.style.width === width, 'Move without resizing');
+      key('ArrowDown', true);
+      expect(rect().height > first.height && box.style.top === top, 'Resize without moving');
+      key('Escape');
+      expect(box.hidden && doc.activeElement === start && !state.texts.length, 'Cancel without measuring');
+
+      start.click();
+      box.click();
+      expect(!box.hidden && doc.activeElement === box, 'An empty box should be adjustable');
+      for (let i = 0; i < 16; i++) key('ArrowRight');
+      box.click();
+      expect(doc.getElementById('handResult').textContent.includes('18 pixels tall'), 'Measure the letter');
+      expect(box.hidden && doc.activeElement === start, 'Return focus after measuring');
+      result.textContent = document.title = 'PASS — measure by keyboard';
+    } catch (error) {
+      result.textContent = document.title = 'FAIL — ' + error.message;
+    }
+  };
+  frame.src = '../index.html';
+</script>
+</html>

@@ -56,8 +56,9 @@
       <div class="frame" id="frame">
         <canvas id="view" aria-label="Your screenshot with the findings marked"></canvas>
         <div id="marks"></div>
-        <div id="handBox" hidden></div>
+        <button type="button" id="handBox" aria-describedby="handHelp" hidden></button>
       </div>
+      <p id="handHelp" hidden>Drag around a letter or use the arrow keys to move the box. Hold Shift and press an arrow to resize it. Press Enter to measure or Escape to stop.</p>
       <div class="busy" id="busy" hidden><p id="busyText" role="status">Looking for text</p><progress id="bar" max="1" value="0"></progress></div>
     </div>
     <p class="caption" id="caption"></p>
